@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Dreamcore Maze</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+background:#111;
+font-family:sans-serif;
+}
+
+#ui{
+position:absolute;
+top:10px;
+left:10px;
+color:white;
+background:rgba(0,0,0,0.4);
+padding:10px;
+border-radius:10px;
+backdrop-filter:blur(6px);
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+Dreamcore Maze 🌙<br>
+WASD / 矢印キーで移動
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+const map=[
+[1,1,1,1,1,1,1,1,1,1],
+[1,0,0,0,0,0,0,0,0,1],
+[1,0,1,0,1,1,0,1,0,1],
+[1,0,1,0,0,1,0,1,0,1],
+[1,0,1,1,0,0,0,1,0,1],
+[1,0,0,0,0,1,0,0,0,1],
+[1,0,1,0,0,0,0,1,0,1],
+[1,0,1,1,0,1,0,0,0,1],
+[1,0,0,0,0,0,0,1,0,1],
+[1,1,1,1,1,1,1,1,1,1]
+];
+
+let player={
+x:2.5,
+y:2.5,
+dir:0
+};
+
+const FOV=Math.PI/3;
+
+let keys={};
+
+document.addEventListener("keydown",e=>keys[e.key]=true);
+document.addEventListener("keyup",e=>keys[e.key]=false);
+
+function update(){
+
+let move=0.07;
+
+if(keys["a"]||keys["ArrowLeft"]) player.dir-=0.04;
+if(keys["d"]||keys["ArrowRight"]) player.dir+=0.04;
+
+let nx=player.x;
+let ny=player.y;
+
+if(keys["w"]||keys["ArrowUp"]){
+nx+=Math.cos(player.dir)*move;
+ny+=Math.sin(player.dir)*move;
+}
+
+if(keys["s"]||keys["ArrowDown"]){
+nx-=Math.cos(player.dir)*move;
+ny-=Math.sin(player.dir)*move;
+}
+
+if(map[Math.floor(ny)][Math.floor(nx)]===0){
+player.x=nx;
+player.y=ny;
+}
+
+}
+
+function ray(angle){
+
+let sin=Math.sin(angle);
+let cos=Math.cos(angle);
+
+for(let d=0;d<20;d+=0.02){
+
+let x=player.x+cos*d;
+let y=player.y+sin*d;
+
+if(map[Math.floor(y)][Math.floor(x)]===1){
+return d;
+}
+}
+
+return 20;
+}
+
+function draw(){
+
+let t=Date.now()*0.0002;
+
+let skyColor=`hsl(${200+Math.sin(t)*40},60%,70%)`;
+let floorColor=`hsl(${300+Math.cos(t)*40},40%,25%)`;
+
+ctx.fillStyle=skyColor;
+ctx.fillRect(0,0,canvas.width,canvas.height/2);
+
+ctx.fillStyle=floorColor;
+ctx.fillRect(0,canvas.height/2,canvas.width,canvas.height/2);
+
+let rays=canvas.width;
+
+for(let i=0;i<rays;i++){
+
+let angle=player.dir-FOV/2+(i/rays)*FOV;
+
+let dist=ray(angle);
+
+dist*=Math.cos(angle-player.dir);
+
+let h=canvas.height/(dist+0.0001);
+
+let fog=Math.min(dist/8,1);
+
+let r=200*(1-fog)+255*fog;
+let g=180*(1-fog)+200*fog;
+let b=255*(1-fog)+255*fog;
+
+ctx.fillStyle=`rgb(${r},${g},${b})`;
+
+ctx.fillRect(i,(canvas.height-h)/2,1,h);
+
+}
+
+}
+
+function loop(){
+
+update();
+draw();
+
+requestAnimationFrame(loop);
+
+}
+
+loop();
+
+</script>
+</body>
+</html>
